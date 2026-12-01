@@ -123,6 +123,44 @@ class MultiTenantBrandingTests(unittest.TestCase):
         self.assertNotIn("Commercial Property Valuations (CPV)", cover)
         print("✓ CPV unit branding uses Alliance Australia Property Pty Ltd!")
 
+    def test_land_valuation_cpv_branding_isolation(self):
+        template = self.env.get_template('smsf.html')
+        report = build_mock_report('CPV', 'Vacant Land', is_unit=False)
+        report['valuationDetails']['valuationType'] = 'Land Valuation'
+        html = template.render(
+            valuation_report=report,
+            property=report['address'],
+            logo_type='CPV',
+            logo_url='https://example.com/cpv-logo.png',
+            page_logo_url='https://example.com/cpv-logo.png',
+            tamn_page_logo_url=None,
+            land_value=300000,
+            land_value_rounded=300000,
+            now=now
+        )
+        self.assertIn("CPV Valuers or relied upon any other party", html)
+        self.assertNotIn("AAP Valuations", html)
+        print("✓ CPV Land Valuation branding correctly renders CPV Valuers!")
+
+    def test_land_valuation_aap_and_tamn_branding(self):
+        template = self.env.get_template('smsf.html')
+        for logo_type, expected in [('AAP', 'AAP Valuations'), ('TAMN', 'TAMN Valuations')]:
+            report = build_mock_report(logo_type, 'Vacant Land', is_unit=False)
+            report['valuationDetails']['valuationType'] = 'Land Valuation'
+            html = template.render(
+                valuation_report=report,
+                property=report['address'],
+                logo_type=logo_type,
+                logo_url=f'https://example.com/{logo_type.lower()}-logo.png',
+                page_logo_url=f'https://example.com/{logo_type.lower()}-logo.png',
+                tamn_page_logo_url=f'https://example.com/{logo_type.lower()}-logo.png',
+                land_value=300000,
+                land_value_rounded=300000,
+                now=now
+            )
+            self.assertIn(f"{expected} or relied upon any other party", html)
+        print("✓ AAP and TAMN Land Valuation branding correctly renders respective company names!")
+
 
 if __name__ == '__main__':
     unittest.main()
