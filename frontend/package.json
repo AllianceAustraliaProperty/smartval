@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "prebuild": "node scripts/patch-next-font.js",
     "build": "next build",
     "start": "NODE_OPTIONS='--dns-result-order=ipv4first' next start",
     "lint": "next lint",
