@@ -1,3 +1,4 @@
+  {% set _is_kerbside = 'kerbside' in ((valuation_report.get("valuationDetails") or {}).get("surveyType") or "")|lower %}
   <div class="page executive-summary">
     <div class="header-container">
       <img src="{{ page_logo_url }}" class="header-logo" alt="" srcset="" />
@@ -80,7 +81,7 @@
           <td class="no-border-bottom">
             {{
             valuation_report["valuationDetails"]["valuationDate"]|format_date|default('')
-            }}
+            }}{% if _is_kerbside %} (Kerbside inspection){% endif %}
           </td>
         </tr>
         <tr>
@@ -345,7 +346,9 @@
         <tr>
           <td>Date of Inspection</td>
           <td>
-            {% if valuation_report["valuationDetails"].get("externalDesktopValuation") %}
+            {% if _is_kerbside %}
+            {% if valuation_report["valuationDetails"].get("inspectionDate") %}{{ valuation_report["valuationDetails"]["inspectionDate"]|format_date|default('N/A') }} (Kerbside inspection){% elif valuation_report["valuationDetails"].get("externalDesktopValuation") %}External/Desktop Valuation (Kerbside inspection){% else %}N/A (Kerbside inspection){% endif %}
+            {% elif valuation_report["valuationDetails"].get("externalDesktopValuation") %}
             External/Desktop Valuation
             {% elif valuation_report["valuationDetails"].get("inspectionDate") %}
             {{ valuation_report["valuationDetails"]["inspectionDate"]|format_date|default('N/A') }}

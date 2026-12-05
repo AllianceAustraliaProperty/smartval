@@ -301,6 +301,44 @@ class ModularTemplateTests(unittest.TestCase):
         self.assertIn("(Sample Dollars)", html_unit)
         print("✓ test_section_1_3_valuation_amount_renders_for_houses_and_units passed!")
 
+    def test_kerbside_inspection_labels(self):
+        template = self.env.get_template('residential.html')
+
+        # Kerbside with inspectionDate and externalDesktopValuation=True
+        report = build_mock_report('CPV', 'House', is_unit=False)
+        report['valuationDetails']['surveyType'] = 'Kerbside Valuation'
+        report['valuationDetails']['valuationDate'] = '2026-12-03'
+        report['valuationDetails']['inspectionDate'] = '2026-12-03'
+        report['valuationDetails']['externalDesktopValuation'] = True
+        html = template.render(
+            valuation_report=report,
+            property=report['address'],
+            logo_type='CPV',
+            page_logo_url='https://example.com/cpv.png',
+            now=now
+        )
+        # First page (Report Overview): next to Date of Valuation
+        exec_summary = html.split('<div class="subtitle">1.3 Valuation Details</div>')[0]
+        val_details = html.split('<div class="subtitle">1.3 Valuation Details</div>')[1].split('</table>')[0]
+        self.assertIn('2026-12-03 (Kerbside inspection)', exec_summary)
+        # Second page (1.3 Valuation Details): next to Date of Inspection
+        self.assertIn('2026-12-03 (Kerbside inspection)', val_details)
+
+        # Standard Inspection: must NOT contain (Kerbside inspection)
+        report_std = build_mock_report('CPV', 'House', is_unit=False)
+        report_std['valuationDetails']['surveyType'] = 'Inspection'
+        report_std['valuationDetails']['valuationDate'] = '2026-12-03'
+        report_std['valuationDetails']['inspectionDate'] = '2026-12-03'
+        html_std = template.render(
+            valuation_report=report_std,
+            property=report_std['address'],
+            logo_type='CPV',
+            page_logo_url='https://example.com/cpv.png',
+            now=now
+        )
+        self.assertNotIn('(Kerbside inspection)', html_std)
+        print("✓ test_kerbside_inspection_labels passed!")
+
 
 if __name__ == '__main__':
     unittest.main()

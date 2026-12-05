@@ -30,7 +30,8 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
   const valuationDate = watch('valuationDetails.valuationDate');
   const interestValued = watch('valuationDetails.interestValued');
   const isUnitInitializedRef = useRef(false);
-  const prevIsUnitSyncRef = useRef<boolean | undefined>(undefined);
+  const prevIsUnitSyncRef = useRef<boolean | undefined>(isUnit);
+  const prevValuationDateRef = useRef<string | undefined>(undefined);
 
   // Default dateIssued to the current date if unset
   useEffect(() => {
@@ -51,12 +52,21 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
     prevSurveyTypeRef.current = surveyType;
   }, [surveyType, inspectionDate, setValue]);
 
-  // Auto-tick currentDayValuation if valuationDate is the current date
+  // Auto-tick currentDayValuation only when valuationDate actually changes after mount
   useEffect(() => {
-    if (!valuationDate) return;
-    const valDatePart = String(valuationDate).split('T')[0];
-    const today = getTodayDateString();
-    const shouldCheck = valDatePart === today;
+    const valDatePart = valuationDate ? String(valuationDate).split('T')[0] : '';
+    if (prevValuationDateRef.current === undefined) {
+      prevValuationDateRef.current = valDatePart;
+      if (valDatePart && valDatePart === getTodayDateString() && watch('valuationDetails.currentDayValuation') === undefined) {
+        setValue('valuationDetails.currentDayValuation', true, { shouldDirty: true });
+      }
+      return;
+    }
+    if (!valDatePart || prevValuationDateRef.current === valDatePart) {
+      return;
+    }
+    prevValuationDateRef.current = valDatePart;
+    const shouldCheck = valDatePart === getTodayDateString();
     if (watch('valuationDetails.currentDayValuation') !== shouldCheck) {
       setValue('valuationDetails.currentDayValuation', shouldCheck, { shouldDirty: true });
     }
@@ -85,16 +95,20 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
     }
   }, [interestValued, setValue]);
 
-  // Auto-select property type (House vs Unit) from propertyDetails or RP Data
+  // Auto-select property type (House vs Unit) ONLY if not already explicitly chosen
   useEffect(() => {
     if (isUnitInitializedRef.current) return;
 
+    const currentIsUnit = watch('valuationDetails.isUnit');
+    if (typeof currentIsUnit === 'boolean') {
+      isUnitInitializedRef.current = true;
+      return;
+    }
+
     if (propDetailsType) {
       const lower = propDetailsType.toLowerCase();
-      const isUnitType = lower.includes('unit') || lower.includes('apartment') || lower.includes('flat');
-      if (watch('valuationDetails.isUnit') !== isUnitType) {
-        setValue('valuationDetails.isUnit', isUnitType, { shouldDirty: true });
-      }
+      const isUnitType = lower.includes('unit') || lower.includes('apartment') || lower.includes('flat') || lower.includes('studio') || lower.includes('strata');
+      setValue('valuationDetails.isUnit', isUnitType, { shouldDirty: true });
       isUnitInitializedRef.current = true;
       return;
     }
@@ -112,7 +126,7 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
         const rawSub = String(data?.attrCore?.propertySubType || data?.propertySubType || '').toLowerCase();
         const isUnitType = rawT.includes('unit') || rawSub.includes('unit') || rawSub.includes('apartment') || rawSub.includes('flat');
         if (isMounted) {
-          if (watch('valuationDetails.isUnit') !== isUnitType) {
+          if (typeof watch('valuationDetails.isUnit') !== 'boolean') {
             setValue('valuationDetails.isUnit', isUnitType, { shouldDirty: true });
           }
           isUnitInitializedRef.current = true;
@@ -125,16 +139,15 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
     };
   }, [propDetailsType, rpDataId, setValue, watch]);
 
-  // Sync checkboxes and improvements value based on House vs Unit
+  // Sync checkboxes and improvements value based on House vs Unit transitions
   useEffect(() => {
     // Auto-tick display currency in report in either case by default
     if (watch('valuationDetails.showCurrencyOfValuation') !== true) {
       setValue('valuationDetails.showCurrencyOfValuation', true, { shouldDirty: false });
     }
 
-    if (isUnit === true) {
-      // Unit selected: only display currency is selected by default; showLandValue and showImprovements are false by default
-      if (prevIsUnitSyncRef.current !== true) {
+    if (prevIsUnitSyncRef.current !== isUnit && typeof isUnit === 'boolean') {
+      if (isUnit === true) {
         if (watch('valuationDetails.showLandValue') !== false) {
           setValue('valuationDetails.showLandValue', false, { shouldDirty: true });
         }
@@ -144,10 +157,7 @@ export const ValuationDetailsSection: React.FC<SectionProps> = ({ register, erro
         if (watch('valuationDetails.improvements') !== undefined) {
           setValue('valuationDetails.improvements', undefined, { shouldDirty: true });
         }
-      }
-    } else if (isUnit === false) {
-      // House selected: auto-tick both show land value and improvements
-      if (prevIsUnitSyncRef.current !== false) {
+      } else if (isUnit === false) {
         if (watch('valuationDetails.showLandValue') !== true) {
           setValue('valuationDetails.showLandValue', true, { shouldDirty: true });
         }

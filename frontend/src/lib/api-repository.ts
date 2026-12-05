@@ -426,12 +426,16 @@ export const apiRepository = {
 
       // If initial data is provided, set it in valuationDetails
       if (initialData) {
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const valDatePart = initialData.valuationDate ? String(initialData.valuationDate).split('T')[0] : '';
         payload.valuationDetails = {
           ...DEFAULT_PROPERTY_FORM.valuationDetails,
           valuationType: initialData.valuationType,
           logoType: initialData.logoType || DEFAULT_PROPERTY_FORM.valuationDetails?.logoType || 'AAP',
           // Send date string directly
           valuationDate: initialData.valuationDate || undefined,
+          currentDayValuation: valDatePart === todayStr,
         };
         if (initialData.fileNumber) {
           payload.fileNumber = initialData.fileNumber.trim();

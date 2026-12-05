@@ -662,7 +662,15 @@ def _render_html_report(report, template_name):
                 land_value_rounded = land_value
 
         # Determine which logo to use (AAP default, CPV optional, TAMN optional)
-        logo_type = (report.get('valuationDetails') or {}).get('logoType', 'AAP') or 'AAP'
+        logo_type = ((report.get('valuationDetails') or {}).get('logoType') or report.get('logoType') or '').strip().upper()
+        if not logo_type:
+            upper_fn = str(report.get('fileNumber') or '').strip().upper()
+            if upper_fn.startswith('CPV'):
+                logo_type = 'CPV'
+            elif upper_fn.startswith('TAMN'):
+                logo_type = 'TAMN'
+            else:
+                logo_type = 'AAP'
         if logo_type == 'CPV':
             logo_filename = 'CPV-logo.png'
             logo_remote_url = f"https://{Config.S3_BUCKET_NAME}.s3.{Config.AWS_REGION}.amazonaws.com/photos/CPV-logo.png"
