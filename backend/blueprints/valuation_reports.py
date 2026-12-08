@@ -1076,7 +1076,7 @@ def _render_html_report(report, template_name):
                     "land_area": comp.get("siteArea"),
                     "distance": comp.get("distance"),
                     "residual_land_value": comp.get("residualLandValue"),
-                    "zoning": comp.get("zoning"),
+                    "zoning": (comp.get("zoning") or "").strip() or None,
                 })
 
             # Process other dwellings
@@ -1161,6 +1161,8 @@ def _render_html_report(report, template_name):
                     "other_area": report.get("propertyDetails", {}).get("otherArea"),
                     "building_area": report.get("propertyDetails", {}).get("buildingArea"),
                     "tenure_type": report.get("propertyDetails", {}).get("tenureType"),
+                    "frontage": report.get("propertyDetails", {}).get("frontage") or report.get("landDetails", {}).get("frontage"),
+                    "depth": report.get("propertyDetails", {}).get("depth") or report.get("landDetails", {}).get("depth"),
                     "town_planning": report.get("propertyDetails", {}).get("townPlanning"),
                     "topography": report.get("propertyDetails", {}).get("topography"),
                 },

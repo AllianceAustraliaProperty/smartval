@@ -338,7 +338,7 @@ const searchComparablesAPI = async (params: {
         rpId: core.propertyId?.toString() || rapid.id?.toString() || '',
         photoUrl: core.propertyPhotoUri || rapid.imageUrls?.mediumImageUrl || '',
         isComparable: false,
-        zoning: core.zoning || rapid.zoning || core.zone || rapid.zone || '',
+        zoning: core.zoning || core.developmentZoneDescription || core.zone || rapid.developmentZoneDescription || rapid.zoning || rapid.zone || '',
         description: item.description || listings.description || listings.propertyDescription || listings.listingDescription || listings.headline || listings.comments || core.propertyDescription || core.description || rapid.description || '',
         // Additional useful data
         propertyType: core.propertyType || rapid.type || '',
@@ -1934,9 +1934,9 @@ const ComparableCard: React.FC<{
                 </div>
               </div>
 
-              {/* Row 4: RP Data ID & Full "Property suitable for comparison" Checkbox */}
+              {/* Row 4: RP Data ID, Zoning & Full "Property suitable for comparison" Checkbox */}
               <div className="grid grid-cols-12 gap-2.5 items-end">
-                <div className="col-span-12 sm:col-span-4">
+                <div className="col-span-12 sm:col-span-3">
                   <label className={labelClass}>RP Data ID</label>
                   <input
                     type="text"
@@ -1946,7 +1946,16 @@ const ComparableCard: React.FC<{
                     className={inputReadOnlyClass}
                   />
                 </div>
-                <div className="col-span-12 sm:col-span-8">
+                <div className="col-span-12 sm:col-span-4">
+                  <label className={labelClass}>Zoning</label>
+                  <input
+                    type="text"
+                    {...register(`comparables.${type}.${index}.zoning` as const)}
+                    placeholder="e.g. Rural Residential"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="col-span-12 sm:col-span-5">
                   <label className="flex items-center space-x-2.5 h-9 px-4 rounded-full bg-gray-50 border border-gray-200 cursor-pointer hover:bg-blue-50/50 hover:border-blue-200 transition shadow-2xs">
                     <input
                       type="checkbox"
@@ -2236,7 +2245,8 @@ const buildComparableFromRPItem = (item: any, fallbackAddress: string): Comparab
     comparison: '',
     rpId: core.propertyId?.toString() || rapid.id?.toString() || '',
     photoUrl: core.propertyPhotoUri || rapid.imageUrls?.mediumImageUrl || '',
-    isComparable: false
+    isComparable: false,
+    zoning: core.zoning || core.developmentZoneDescription || core.zone || rapid.developmentZoneDescription || rapid.zoning || rapid.zone || ''
   };
 };
 
@@ -2323,6 +2333,7 @@ const ComparableGroup: React.FC<SectionProps & { type: 'sales' | 'rentals'; titl
       saleLeaseDate: '',
       comparison: '',
       rpId: '',
+      zoning: '',
     };
 
     const currentComparables = watch(`comparables.${type}`) ?? [];
@@ -2935,7 +2946,7 @@ const ComparableGroup: React.FC<SectionProps & { type: 'sales' | 'rentals'; titl
                               rpId: core.propertyId?.toString() || rapid.id?.toString() || '',
                               photoUrl: core.propertyPhotoUri || rapid.imageUrls?.mediumImageUrl || '',
                               isComparable: false,
-                              zoning: core.zoning || rapid.zoning || core.zone || rapid.zone || '',
+                              zoning: core.zoning || core.developmentZoneDescription || core.zone || rapid.developmentZoneDescription || rapid.zoning || rapid.zone || '',
                               description: fetchedDescription
                             };
 

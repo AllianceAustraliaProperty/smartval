@@ -1039,7 +1039,19 @@
                             Frontage &amp; Depth
                         </td>
                         <td style="width: 75%; vertical-align: top; padding: 4px 0; color: #333; border: none; background: none; text-align: justify;">
-                            {% if record.location_details.street_only %}frontage to {{ record.location_details.street_only }}{% else %}frontage to {{ record.location_details.street|default('the subject road') }}{% endif %}. A{{ 'n' if record.property_details.land_shape|lower|default('N/A')|first in 'aeiou' else '' }} {{ record.property_details.land_shape|lower|default('irregular') }} shaped land parcel.
+                            {%- set _frontage = record.property_details.frontage -%}
+                            {%- set _depth = record.property_details.depth -%}
+                            {%- set _street_ref = record.location_details.street_only or record.location_details.street or 'the subject road' -%}
+                            {%- set _shape = record.property_details.land_shape|lower|default('irregular', true) -%}
+                            {%- if _frontage and _depth -%}
+                                Frontage {{ _frontage }}m &amp; depth {{ _depth }}m to {{ _street_ref }}
+                            {%- elif _frontage -%}
+                                Frontage {{ _frontage }}m to {{ _street_ref }}
+                            {%- elif _depth -%}
+                                Depth {{ _depth }}m &amp; frontage to {{ _street_ref }}
+                            {%- else -%}
+                                Frontage to {{ _street_ref }}
+                            {%- endif -%}. A{{ 'n' if _shape|first in 'aeiou' else '' }} {{ _shape }} shaped land parcel.
                         </td>
                     </tr>
                     <tr>
@@ -1534,7 +1546,7 @@
                                 <div class="info-row" style="margin-top: 3px">
                                     <div class="info-label">Zoning</div>
                                     <div class="info-value">
-                                        {{ evidence.zoning|default('-') }}
+                                        {{ evidence.zoning|default('-', true) }}
                                     </div>
                                 </div>
                             </div>
@@ -1794,18 +1806,6 @@
                     </td>
                     <td style="width: 75%; vertical-align: top; padding: 2px 0 8px 0; color: #333; border: none; background: none;">
                         {{ record.property_valuation.direct_comparison|default('') }}
-
-                        {% if record.property_details.site_area %}
-                        <br><br>
-                        Sales evidence reflects this
-                        {% if record.property_valuation.display_in_sqm %}
-                            {{ '{:,}'.format(record.property_details.site_area|round(0)|int) }} sqm
-                        {% else %}
-                            {{ (record.property_details.site_area / 10000)|round(2) }} Hectares or {{ '{:,}'.format(record.property_details.site_area|round(0)|int) }} sqm
-                        {% endif %}
-                        land area of the subject property (In {{ record.property_details.zoning|default('Rural Residential') }} zoned) land value per {% if record.property_valuation.display_in_sqm %}sqm{% else %}hectare{% endif %}
-                        is <strong>{{ '${:,.0f}'.format(record.property_valuation.total_improve_value_rate|default(0, true)) }}.</strong>
-                        {% endif %}
                     </td>
                 </tr>
                 {% if record.property_details.site_area %}
@@ -1814,6 +1814,15 @@
                         Summation:
                     </td>
                     <td style="width: 75%; vertical-align: top; padding: 2px 0 8px 0; color: #333; border: none; background: none;">
+                        Sales evidence reflects this
+                        {% if record.property_valuation.display_in_sqm %}
+                            {{ '{:,}'.format(record.property_details.site_area|round(0)|int) }} sqm
+                        {% else %}
+                            {{ (record.property_details.site_area / 10000)|round(2) }} Hectares or {{ '{:,}'.format(record.property_details.site_area|round(0)|int) }} sqm
+                        {% endif %}
+                        land area of the subject property (In {{ record.property_details.zoning|default('Rural Residential') }} zoned) land value per {% if record.property_valuation.display_in_sqm %}sqm{% else %}hectare{% endif %}
+                        is <strong>{{ '${:,.0f}'.format(record.property_valuation.total_improve_value_rate|default(0, true)) }}.</strong>
+                        <br><br>
                         <strong>Land Value</strong> &ndash; ({% if record.property_valuation.display_in_sqm %}{{ '{:,}'.format(record.property_details.site_area|round(0)|int) }} sqm{% else %}{{ (record.property_details.site_area / 10000)|round(2) }} Ha{% endif %} @ {{ '${:,.0f}'.format(record.property_valuation.total_improve_value_rate|default(0, true)) }}) = <strong>{{ calc_land_value|format_currency }}</strong>{% if record.property_valuation.land_value %} round off <u><strong>{{ record.property_valuation.land_value|format_currency }}</strong></u>{% endif %}
                         <br>
                         <strong>Improvements &ndash; {{ record.property_valuation.improvements|format_currency|default('$400,000.00') }}</strong>
